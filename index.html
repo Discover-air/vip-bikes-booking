@@ -84,8 +84,11 @@
   <label for="moto">Мотоцикл</label>
   <select id="moto"><option>Загрузка...</option></select>
 
-  <label for="date">Дата и время</label>
-  <input type="datetime-local" id="date">
+  <label for="dateStart">Начало брони</label>
+  <input type="datetime-local" id="dateStart">
+
+  <label for="dateEnd">Конец брони</label>
+  <input type="datetime-local" id="dateEnd">
 
   <button id="submit">Проверить</button>
 
@@ -103,7 +106,8 @@
   const API_URL = "https://functions.yandexcloud.net/d4ejkofgosrgmhsqlofn";
 
   const motoSelect = document.getElementById("moto");
-  const dateInput = document.getElementById("date");
+  const dateStartInput = document.getElementById("dateStart");
+  const dateEndInput = document.getElementById("dateEnd");
   const submitBtn = document.getElementById("submit");
   const errorBox = document.getElementById("error");
   const resultBox = document.getElementById("result");
@@ -120,7 +124,7 @@
       const res = await fetch(`${API_URL}?action=motos`);
       const motos = await res.json();
       motoSelect.innerHTML = motos
-        .map(m => `<option value="${m.Item1}">${m.Item2}${m.Item3 ? "" : " (недоступен)"}</option>`)
+        .map(m => `<option value="${m.moto_id}">${m.model}${m.is_active ? "" : " (недоступен)"}</option>`)
         .join("");
     } catch {
       motoSelect.innerHTML = '<option value="">Ошибка загрузки списка</option>';
@@ -132,15 +136,20 @@
     resultBox.style.display = "none";
 
     const motoId = motoSelect.value;
-    const date = dateInput.value;
-    if (!motoId || !date) {
-      errorBox.textContent = "Выберите мотоцикл и дату";
+    const start = dateStartInput.value;
+    const end = dateEndInput.value;
+    if (!motoId || !start || !end) {
+      errorBox.textContent = "Выберите мотоцикл, начало и конец брони";
+      return;
+    }
+    if (new Date(end) <= new Date(start)) {
+      errorBox.textContent = "Конец брони должен быть позже начала";
       return;
     }
 
     submitBtn.disabled = true;
     try {
-      const res = await fetch(`${API_URL}?moto_id=${encodeURIComponent(motoId)}&date=${encodeURIComponent(date)}`);
+      const res = await fetch(`${API_URL}?moto_id=${encodeURIComponent(motoId)}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Ошибка запроса");
 
